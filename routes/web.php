@@ -4,13 +4,11 @@ use App\Http\Controllers\pagescontroler;
 use Illuminate\Support\Facades\Route;
 
 // Halaman Login & Register
-Route::middleware('auth')->group(function () {
-    Route::get('/', [pagescontroler::class, 'login'])->name('login');
-    Route::post('/login', [pagescontroler::class, 'authenticate']);
-    Route::get('/register', [pagescontroler::class, 'showRegister']);
-    Route::post('/register', [pagescontroler::class, 'register']);
-    Route::get('/dashboard', [pagescontroler::class, 'dasboard'])->name('dashboard');
-});
+Route::get('/', [pagescontroler::class, 'login'])->name('login');
+Route::post('/login', [pagescontroler::class, 'authenticate']);
+Route::get('/register', [pagescontroler::class, 'showRegister']);
+Route::post('/register', [pagescontroler::class, 'register']);
+Route::get('/dashboard', [pagescontroler::class, 'dasboard'])->name('dashboard');
 
 // Halaman yang butuh Login (Grup Auth)
 Route::middleware('auth', 'role:admin')->group(function () {
@@ -40,6 +38,6 @@ Route::middleware('auth', 'role:admin')->group(function () {
 });
 
 Route::middleware('auth', 'role:public')->group(function () {
-    
+
 });
 

@@ -19,7 +19,7 @@ class pagescontroler extends Controller
 
     public function dasboard()
     {
-            $batasSegera = today()->addDays(BatchObat::AMBANG_SEGERA_HARI);
+        $batasSegera = today()->addDays(BatchObat::AMBANG_SEGERA_HARI);
 
     // Ambil semua batch yang masih ada sisa stok, termasuk yang sudah kedaluwarsa
     $obats = Obat::with(['batches' => fn (HasMany $q) => $q->where('sisa_stok', '>', 0)->fefo()])

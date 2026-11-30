@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\pagescontroler;
+use App\Http\Controllers\pelangganController;
 use Illuminate\Support\Facades\Route;
 
 // Halaman Login & Register
@@ -9,6 +10,7 @@ use Illuminate\Support\Facades\Route;
     Route::get('/register', [pagescontroler::class, 'showRegister']);
     Route::post('/register', [pagescontroler::class, 'register']);
     Route::get('/dashboard', [pagescontroler::class, 'dasboard'])->name('dashboard');
+    Route::get('/dashboard_pelanggan', [pelangganController::class, 'dasboard_pelanggan'])->name('dashboard');
 
 
 // Halaman yang butuh Login (Grup Auth)
@@ -39,6 +41,7 @@ Route::middleware('auth', 'role:admin')->group(function () {
 });
 
 Route::middleware('auth', 'role:public')->group(function () {
-
+    Route::get('/keranjang', [pelangganController::class, 'keranjang'])->name('keranjang');
+    Route::get('/list_obat', [pelangganController::class, 'list_obat'])->name('keranjang');
 });
 

@@ -316,24 +316,38 @@ class pagescontroler extends Controller
 
     // ===== Login =====
 
-    public function authenticate(Request $request)
+   public function authenticate(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required|string',
-        ]);
+    $credentials = $request->validate([
+        'email' => 'required|email',
+        'password' => 'required|string',
+    ]);
 
-        if (Auth::attempt($credentials)) {
-            $request->session()->regenerate();
+    if (Auth::attempt($credentials)) {
+        $request->session()->regenerate();
 
+        $user = Auth::user();
+
+        if ($user->role === 'admin') {
             return redirect('/dashboard');
         }
 
-        return back()
-            ->withInput($request->only('email'))
-            ->with('error', 'Email atau password salah.');
+        if ($user->role === 'public') {
+            return redirect('/dashboard_pelanggan');
+        }
+
+        // Fallback jika role tidak dikenali
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return back()->with('error', 'Role tidak dikenali.');
     }
 
+    return back()
+        ->withInput($request->only('email'))
+        ->with('error', 'Email atau password salah.');
+    }
     // ===== Logout =====
 
     public function logout(Request $request)

@@ -1,4 +1,4 @@
-@extends('layout.app')
+@extends('layout.app_pelanggan')
 
 @section('title', 'Transaksi Kasir - ApotekCare')
 
@@ -49,7 +49,7 @@
                                     <td>Rp {{ number_format($hargaJual, 0, ',', '.') }}</td>
                                     <td>
                                         @if ($totalStok > 0)
-                                            <button type="button" class="btn btn-sm btn-success" 
+                                            <button type="button" class="btn btn-sm btn-success"
                                                 onclick="tambahKeranjang('{{ addslashes($obat->nama) }}', {{ $hargaJual }})">
                                                 Tambah
                                             </button>

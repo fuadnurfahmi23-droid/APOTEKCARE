@@ -104,7 +104,10 @@
         {{-- ===== Kiri: riwayat belanja ===== --}}
         <div class="col-lg-7">
             <div class="card-clean p-4 h-100">
-                <h6 class="fw-bold mb-3">Riwayat Belanja Terakhir</h6>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0">Riwayat Belanja Terakhir</h6>
+                    <a href="{{ route('pesanan-saya') }}" class="small text-success text-decoration-none fw-semibold">Lacak pesanan</a>
+                </div>
 
                 @if ($riwayat->isEmpty())
                     <div class="text-center text-muted py-5">
@@ -120,6 +123,7 @@
                                     <th>No Transaksi</th>
                                     <th>Waktu</th>
                                     <th class="text-center">Item</th>
+                                    <th>Status</th>
                                     <th class="text-end">Total</th>
                                 </tr>
                             </thead>
@@ -129,6 +133,7 @@
                                         <td class="fw-semibold">{{ $transaksi->nomor }}</td>
                                         <td>{{ $transaksi->waktu->format('d/m/Y H:i') }}</td>
                                         <td class="text-center">{{ (int) $transaksi->jumlah_item }}</td>
+                                        <td><span class="badge {{ $transaksi->badge_status }}">{{ $transaksi->label_status_pelanggan }}</span></td>
                                         <td class="text-end text-success fw-semibold">Rp {{ number_format((float) $transaksi->total, 0, ',', '.') }}</td>
                                     </tr>
                                 @endforeach

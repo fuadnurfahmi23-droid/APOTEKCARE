@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\pagescontroler;
 use App\Http\Controllers\pelangganController;
+use App\Http\Controllers\PesananController;
 use Illuminate\Support\Facades\Route;
 
 // Halaman Login & Register
@@ -38,11 +39,16 @@ Route::middleware('auth', 'role:admin')->group(function () {
     Route::get('/hapus-obat', [pagescontroler::class, 'hapusObat'])->name('hapus-obat');
     Route::delete('/hapus-obat/{obat}', [pagescontroler::class, 'hapusObatDariDaftar'])->name('hapus-obat.hapus');
     Route::get('/prioritas-obat', [pagescontroler::class, 'prioritasObat'])->name('prioritas-obat');
+
+    // Pesanan pelanggan: admin yang mengatur statusnya (diproses -> diantar -> sampai)
+    Route::get('/pesanan', [PesananController::class, 'index'])->name('pesanan');
+    Route::patch('/pesanan/{transaksi}/status', [PesananController::class, 'ubahStatus'])->whereNumber('transaksi')->name('pesanan.status');
 });
 
 Route::middleware('auth', 'role:public')->group(function () {
     Route::get('/dashboard_pelanggan', [pelangganController::class, 'dasboard_pelanggan'])->name('dashboard-pelanggan');
     Route::get('/list_obat', [pelangganController::class, 'list_obat'])->name('list-obat');
+    Route::get('/pesanan-saya', [pelangganController::class, 'pesananSaya'])->name('pesanan-saya');
 
     // Keranjang (disimpan di session) & pembayaran
     Route::get('/keranjang', [pelangganController::class, 'keranjang'])->name('keranjang');

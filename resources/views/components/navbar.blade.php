@@ -43,6 +43,14 @@
             <i class="bi bi-star"></i> Prioritas Obat
         </a>
 
+        <!-- Pesanan -->
+        <a href="{{ route('pesanan') }}" class="sidebar-link {{ request()->is('pesanan*') ? 'active' : '' }}">
+            <i class="bi bi-bag-check"></i> Pesanan
+            @if (($pesananBaru = \App\Models\Transaksi::where('status', 'diproses')->count()) > 0)
+                <span class="badge bg-warning text-dark ms-1">{{ $pesananBaru }}</span>
+            @endif
+        </a>
+
         <hr class="border-light opacity-25 my-3">
 
         <!-- Logout -->

@@ -18,16 +18,20 @@
             <i class="bi bi-grid"></i> Dashboard
         </a>
 
-        <a href="{{ url('/list_obat') }}" class="sidebar-link {{ request()->is('list_obat') ? 'active' : '' }}">
-            <i class="bi bi-list-ul"></i> obat
-        </a>
         <!-- Tampilkan Semua Obat -->
         <a href="{{ url('/keranjang') }}" class="sidebar-link {{ request()->is('keranjang') ? 'active' : '' }}">
             <i class="bi bi-list-ul"></i> keranjang
         </a>
 
+        <a href="{{ url('/list_obat') }}" class="sidebar-link {{ request()->is('list_obat') ? 'active' : '' }}">
+            <i class="bi bi-list-ul"></i> obat
+        </a>
 
-        <!-- Daftarkan Obat -->
+        <!-- Pesanan Saya -->
+        <a href="{{ route('pesanan-saya') }}" class="sidebar-link {{ request()->is('pesanan-saya') ? 'active' : '' }}">
+            <i class="bi bi-truck"></i> Pesanan Saya
+        </a>
+
 
         <hr class="border-light opacity-25 my-3">
 
@@ -37,4 +41,3 @@
         </button>
     </nav>
 </aside>
-

@@ -101,6 +101,16 @@ class pelangganController extends Controller
         return view('layout.pelanggan', compact('items'));
     }
 
+    public function pesananSaya(Request $request)
+    {
+        $pesanan = $request->user()->transaksis()
+            ->with(['details.obat', 'details.batch'])
+            ->latest('waktu')
+            ->get();
+
+        return view('pelanggan.pesanan', compact('pesanan'));
+    }
+
     // ===== Aksi keranjang (dipanggil lewat fetch/JSON) =====
 
     public function tambahKeranjang(Request $request, Obat $obat): JsonResponse
@@ -258,6 +268,7 @@ class pelangganController extends Controller
                 'total'         => $total,
                 'nominal_bayar' => $uangBayar,
                 'kembalian'     => $uangBayar - $total,
+                'status'        => Transaksi::STATUS_DIPROSES, // langsung masuk ke daftar pesanan admin
             ]);
 
             $transaksi->details()->createMany($baris);

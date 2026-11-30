@@ -14,18 +14,18 @@
     <!-- Daftar Menu -->
     <nav class="grow">
         <!-- Dashboard -->
-        <a href="{{ url('/dashboard_pelanggan') }}" class="sidebar-link {{ request()->is('dashboard') ? 'active' : '' }}">
+        <a href="{{ url('/dashboard_pelanggan') }}" class="sidebar-link {{ request()->is('dashboard_pelanggan') ? 'active' : '' }}">
             <i class="bi bi-grid"></i> Dashboard
         </a>
 
+        <a href="{{ url('/list_obat') }}" class="sidebar-link {{ request()->is('list_obat') ? 'active' : '' }}">
+            <i class="bi bi-list-ul"></i> obat
+        </a>
         <!-- Tampilkan Semua Obat -->
-        <a href="{{ url('/keranjang') }}" class="sidebar-link {{ request()->is('semua-obat') ? 'active' : '' }}">
+        <a href="{{ url('/keranjang') }}" class="sidebar-link {{ request()->is('keranjang') ? 'active' : '' }}">
             <i class="bi bi-list-ul"></i> keranjang
         </a>
 
-        <a href="{{ url('/list_obat') }}" class="sidebar-link {{ request()->is('semua-obat') ? 'active' : '' }}">
-            <i class="bi bi-list-ul"></i> obat
-        </a>
 
         <!-- Daftarkan Obat -->
 
@@ -37,3 +37,4 @@
         </button>
     </nav>
 </aside>
+

@@ -144,6 +144,7 @@
                             <th>Stok Tersedia</th>
                             @if ($halaman === 'semua-obat')
                                 <th>Harga Jual</th>
+                                <th class="text-end">Batch</th>
                             @elseif ($halaman === 'prioritas-obat')
                                 <th>Catatan</th>
                             @elseif ($halaman === 'hapus-obat')
@@ -153,7 +154,9 @@
                     </thead>
                     <tbody>
                         @forelse ($obats as $obat)
-                            @php($stokTersedia = $obat->batches->filter(fn ($b) => $b->tanggal_kedaluwarsa->gte(today()))->sum('sisa_stok'))
+                            @php
+                                $stokTersedia = $obat->batches->filter(fn ($b) => $b->tanggal_kedaluwarsa->gte(today()))->sum('sisa_stok');
+                            @endphp
                             <tr>
                                 <td>{{ $obat->kode }}</td>
                                 <td>{{ $obat->nama }}</td>
@@ -161,6 +164,35 @@
                                 <td>{{ $stokTersedia }} {{ $obat->satuan }}</td>
                                 @if ($halaman === 'semua-obat')
                                     <td>Rp {{ number_format((float) $obat->harga_jual, 0, ',', '.') }}</td>
+                                    @php
+                                        // Batch pertama yang masih boleh dijual = yang keluar lebih dulu (FEFO)
+                                        $batchBerikutnya = $obat->batches->first(
+                                            fn ($b) => $b->sisa_stok > 0 && $b->tanggal_kedaluwarsa->gte(today())
+                                        )?->id;
+
+                                        $dataBatch = $obat->batches->map(fn ($b) => [
+                                            'nomor'      => $b->nomor_batch,
+                                            'pemasok'    => $b->pemasok ?: '-',
+                                            'masuk'      => $b->tanggal_masuk->format('d/m/Y'),
+                                            'kedaluwarsa' => $b->tanggal_kedaluwarsa->format('d/m/Y'),
+                                            'sisa_hari'  => (int) today()->diffInDays($b->tanggal_kedaluwarsa, false),
+                                            'awal'       => $b->jumlah_awal,
+                                            'sisa'       => $b->sisa_stok,
+                                            'status'     => $b->status_kedaluwarsa,
+                                            'duluan'     => $b->id === $batchBerikutnya,
+                                        ])->values();
+                                    @endphp
+                                    <td class="text-end">
+                                        <button type="button" class="btn btn-sm btn-outline-success btn-lihat-batch"
+                                                data-nama="{{ $obat->nama }}"
+                                                data-kode="{{ $obat->kode }}"
+                                                data-satuan="{{ $obat->satuan }}"
+                                                data-stok="{{ $stokTersedia }}"
+                                                data-batches="{{ json_encode($dataBatch) }}">
+                                            <i class="bi bi-boxes me-1"></i>Lihat Batch
+                                            <span class="badge bg-success ms-1">{{ $obat->batches->count() }}</span>
+                                        </button>
+                                    </td>
                                 @elseif ($halaman === 'prioritas-obat')
                                     <td>
                                         @if ($obat->batches->contains(fn ($b) => $b->tanggal_kedaluwarsa->lt(today())))
@@ -185,7 +217,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="text-center text-muted py-4">
+                                <td colspan="6" class="text-center text-muted py-4">
                                     {{ $halaman === 'prioritas-obat' ? 'Tidak ada obat yang perlu diprioritaskan.' : 'Belum ada data obat.' }}
                                 </td>
                             </tr>
@@ -195,7 +227,95 @@
             </div>
         </div>
     @endif
+    @if ($halaman === 'semua-obat')
+        <!-- Modal daftar batch per obat -->
+        <div class="modal fade" id="modalBatch" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
+                <div class="modal-content border-0 shadow" style="border-radius: 16px;">
+                    <div class="modal-header">
+                        <div>
+                            <h5 class="modal-title fw-bold mb-0" id="batchNama"></h5>
+                            <small class="text-muted" id="batchRingkasan"></small>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>No. Batch</th>
+                                        <th>Pemasok</th>
+                                        <th>Tgl Masuk</th>
+                                        <th>Kedaluwarsa</th>
+                                        <th class="text-end">Stok Awal</th>
+                                        <th class="text-end">Sisa</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="batchBody"></tbody>
+                            </table>
+                        </div>
+                        <small class="text-muted d-block mt-3">
+                            Diurutkan dari kedaluwarsa terdekat. Penjualan mengambil stok dari batch yang masih berlaku
+                            dengan kedaluwarsa paling dekat lebih dulu (FEFO).
+                        </small>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
 </div>
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const modalEl = document.getElementById('modalBatch');
+    if (!modalEl) return; // hanya ada di halaman Semua Obat
+
+    const modal = new bootstrap.Modal(modalEl);
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function badgeStatus(b) {
+        if (b.status === 'kedaluwarsa') return '<span class="badge bg-danger">Kedaluwarsa</span>';
+        if (b.sisa <= 0) return '<span class="badge bg-secondary">Habis</span>';
+        const label = b.status === 'segera'
+            ? '<span class="badge bg-info text-dark">Segera kedaluwarsa (' + b.sisa_hari + ' hari)</span>'
+            : '<span class="badge bg-success">Aman</span>';
+        return label + (b.duluan ? ' <span class="badge bg-warning text-dark">Dijual lebih dulu</span>' : '');
+    }
+
+    document.querySelectorAll('.btn-lihat-batch').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const batches = JSON.parse(this.dataset.batches || '[]');
+
+            document.getElementById('batchNama').textContent = this.dataset.nama + ' (' + this.dataset.kode + ')';
+            document.getElementById('batchRingkasan').textContent =
+                batches.length + ' batch · stok tersedia ' + this.dataset.stok + ' ' + this.dataset.satuan;
+
+            document.getElementById('batchBody').innerHTML = batches.length === 0
+                ? '<tr><td colspan="7" class="text-center text-muted py-4">Obat ini belum punya batch. Tambahkan lewat menu Tambah Stok.</td></tr>'
+                : batches.map(function (b) {
+                    const mati = b.status === 'kedaluwarsa' || b.sisa <= 0;
+                    return '<tr class="' + (mati ? 'text-muted' : '') + '">'
+                        + '<td class="fw-semibold">' + esc(b.nomor) + '</td>'
+                        + '<td>' + esc(b.pemasok) + '</td>'
+                        + '<td>' + esc(b.masuk) + '</td>'
+                        + '<td>' + esc(b.kedaluwarsa) + '</td>'
+                        + '<td class="text-end">' + esc(b.awal) + '</td>'
+                        + '<td class="text-end fw-semibold">' + esc(b.sisa) + '</td>'
+                        + '<td>' + badgeStatus(b) + '</td>'
+                        + '</tr>';
+                }).join('');
+
+            modal.show();
+        });
+    });
+});
+</script>
+@endpush
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {

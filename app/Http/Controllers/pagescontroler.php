@@ -100,7 +100,9 @@ class pagescontroler extends Controller
 
     public function semuaObat(): View
     {
-        $obats = Obat::with(['batches' => fn (HasMany $query) => $query->tersedia()])
+        // Semua batch (termasuk yang habis/kedaluwarsa) agar admin bisa melihat riwayat batch per obat.
+        // Stok tersedia tetap dihitung di view hanya dari batch yang belum kedaluwarsa.
+        $obats = Obat::with(['batches' => fn (HasMany $query) => $query->fefo()])
             ->orderBy('nama')
             ->get();
 

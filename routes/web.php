@@ -10,14 +10,14 @@ use Illuminate\Support\Facades\Route;
     Route::get('/register', [pagescontroler::class, 'showRegister']);
     Route::post('/register', [pagescontroler::class, 'register']);
     Route::get('/dashboard', [pagescontroler::class, 'dasboard'])->name('dashboard');
-    Route::get('/dashboard_pelanggan', [pelangganController::class, 'dasboard_pelanggan'])->name('dashboard');
 
 
 // Halaman yang butuh Login (Grup Auth)
+Route::post('/logout', [pagescontroler::class, 'logout'])->middleware('auth')->name('logout');
+
 Route::middleware('auth', 'role:admin')->group(function () {
     // Menu Dasar
     Route::get('/profil', [pagescontroler::class, 'profil'])->name('profil');
-    Route::post('/logout', [pagescontroler::class, 'logout'])->name('logout');
 
     // Menu Kasir & Riwayat (Jika masih dipakai)
     Route::get('/kasir', [pagescontroler::class, 'kasir'])->name('kasir');
@@ -41,7 +41,13 @@ Route::middleware('auth', 'role:admin')->group(function () {
 });
 
 Route::middleware('auth', 'role:public')->group(function () {
-    Route::get('/keranjang', [pelangganController::class, 'keranjang'])->name('keranjang');
-    Route::get('/list_obat', [pelangganController::class, 'list_obat'])->name('keranjang');
-});
+    Route::get('/dashboard_pelanggan', [pelangganController::class, 'dasboard_pelanggan'])->name('dashboard-pelanggan');
+    Route::get('/list_obat', [pelangganController::class, 'list_obat'])->name('list-obat');
 
+    // Keranjang (disimpan di session) & pembayaran
+    Route::get('/keranjang', [pelangganController::class, 'keranjang'])->name('keranjang');
+    Route::post('/keranjang/tambah/{obat}', [pelangganController::class, 'tambahKeranjang'])->whereNumber('obat')->name('keranjang.tambah');
+    Route::post('/keranjang/bayar', [pelangganController::class, 'bayar'])->name('keranjang.bayar');
+    Route::patch('/keranjang/{obat}', [pelangganController::class, 'ubahJumlah'])->whereNumber('obat')->name('keranjang.ubah');
+    Route::delete('/keranjang/{obat}', [pelangganController::class, 'hapusDariKeranjang'])->whereNumber('obat')->name('keranjang.hapus');
+});

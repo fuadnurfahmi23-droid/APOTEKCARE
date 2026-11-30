@@ -1,6 +1,6 @@
 @extends('layout.app_pelanggan')
 
-@section('title', 'Kelola Data Obat - ApotekCare')
+@section('title', 'Daftar Obat - ApotekCare')
 
 @section('isi')
 <style>
@@ -137,8 +137,9 @@
             <h3 class="fw-bold mb-1">ketersediaan Produck</h3>
             <p class="mb-0 opacity-75 small">Silahkan pilih produck yang di butuhkan</p>
         </div>
-        <a href="{{ url('/keranjang') }}" class="btn btn-light text-success fw-semibold px-3 py-2">
-            <i class="bi bi-cart me-1"></i>keranjang
+        <a href="{{ route('keranjang') }}" class="btn btn-light text-success fw-semibold px-3 py-2">
+            <i class="bi bi-cart me-1"></i>Keranjang
+            <span class="badge bg-success ms-1" id="badgeKeranjang">{{ count(session('keranjang', [])) }}</span>
         </a>
     </div>
 
@@ -217,18 +218,11 @@
         data-price="{{ $harga }}">
         Lihat Detail
     </button>
-    <button class="btn btn-success btn-sm edit-btn"
-        title="Edit obat"
-        data-id="{{ $obat->id }}"
-        data-kode="{{ $obat->kode }}"
-        data-nama="{{ $obat->nama }}"
-        data-kategori="{{ $obat->kategori }}"
-        data-deskripsi="{{ $obat->deskripsi }}"
-        data-satuan="{{ $obat->satuan }}"
-        data-harga-beli="{{ $obat->harga_beli }}"
-        data-harga-jual="{{ $obat->harga_jual }}"
-        data-batas-minimum="{{ $obat->batas_minimum }}">
-        <i class="bi bi-cart"></i>
+    <button type="button" class="btn btn-success btn-sm tambah-keranjang-btn"
+        title="{{ $stok > 0 ? 'Tambah ke keranjang' : 'Stok habis' }}"
+        data-url="{{ route('keranjang.tambah', $obat) }}"
+        {{ $stok > 0 ? '' : 'disabled' }}>
+        <i class="bi bi-cart-plus"></i>
     </button>
 </div>
             </div>
@@ -237,7 +231,8 @@
 </div>
 
 <div id="produkKosong" class="text-center py-5 {{ $obats->isEmpty() ? '' : 'd-none' }} bg-white rounded-4 border mt-3">
-    ...isi tetap sama...
+    <i class="bi bi-search fs-1 text-muted"></i>
+    <p class="text-muted mb-0 mt-2">Produk tidak ditemukan.</p>
 </div>
     </div>
 </div>
@@ -276,177 +271,12 @@
     </div>
 </div>
 
-<!-- MODAL TAMBAH OBAT (UI Frontend) -->
-<div class="modal fade" id="modalTambahObat" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow" style="border-radius: 16px;">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold">Tambah Data Obat</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <form action="{{ route('mengelola.simpan') }}" method="POST">
-    @csrf
-    <div class="modal-body">
-        <div class="row g-2 mb-3">
-            <div class="col-4">
-                <label class="form-label small fw-semibold">Kode</label>
-                <input type="text" name="kode" value="{{ old('kode') }}" class="form-control" placeholder="OBT-001" required>
-            </div>
-            <div class="col-8">
-                <label class="form-label small fw-semibold">Nama Obat</label>
-                <input type="text" name="nama" value="{{ old('nama') }}" class="form-control" placeholder="Contoh: Paracetamol 500mg" required>
-            </div>
-        </div>
-
-        <div class="mb-3">
-            <label class="form-label small fw-semibold">Deskripsi</label>
-            <textarea name="deskripsi" class="form-control" rows="2" placeholder="Opsional">{{ old('deskripsi') }}</textarea>
-        </div>
-
-        <div class="row g-2 mb-3">
-            @php
-                $daftarKategori = $kategoris->isEmpty()
-                ? collect(['Obat Bebas', 'Vitamin', 'Antibiotik', 'Alat Kesehatan'])
-                : $kategoris;
-            @endphp
-
-            <div class="col-6">
-                <label class="form-label small fw-semibold">Kategori</label>
-                <select name="kategori" id="selectKategori" class="form-select" required>
-                    @foreach ($daftarKategori as $kat)
-                        <option value="{{ $kat }}" @selected(old('kategori') === $kat)>{{ $kat }}</option>
-                    @endforeach
-                    <option value="__lainnya__" @selected(old('kategori') === '__lainnya__')>Lainnya...</option>
-                </select>
-            </div>
-            <div class="col-6">
-                <label class="form-label small fw-semibold">Satuan</label>
-                <select name="satuan" class="form-select" required>
-                    @foreach (['Strip', 'Botol', 'Box', 'Unit', 'Tablet'] as $sat)
-                        <option value="{{ $sat }}" @selected(old('satuan') === $sat)>{{ $sat }}</option>
-                    @endforeach
-                </select>
-            </div>
-        </div>
-
-        <div class="row g-2 mb-3">
-            <div class="mb-3 {{ old('kategori') === '__lainnya__' ? '' : 'd-none' }}" id="wrapKategoriLainnya">
-                <label class="form-label small fw-semibold">Nama Kategori Baru</label>
-                <input type="text" name="kategori_lainnya" id="inputKategoriLainnya" value="{{ old('kategori_lainnya') }}" maxlength="80" class="form-control" placeholder="Contoh: Obat Herbal">
-            </div>
-            <div class="col-6">
-                <label class="form-label small fw-semibold">Harga Beli (Rp)</label>
-                <input type="number" name="harga_beli" value="{{ old('harga_beli') }}" min="0" class="form-control" placeholder="3000" required>
-            </div>
-            <div class="col-6">
-                <label class="form-label small fw-semibold">Harga Jual (Rp)</label>
-                <input type="number" name="harga_jual" value="{{ old('harga_jual') }}" min="0" class="form-control" placeholder="5000" required>
-            </div>
-        </div>
-
-                    <div class="row g-2">
-                        <div class="col-4">
-                            <label class="form-label small fw-semibold">Stok Awal</label>
-                            <input type="number" name="stok_awal" value="{{ old('stok_awal') }}" min="1" class="form-control" placeholder="20" required>
-                        </div>
-                        <div class="col-4">
-                            <label class="form-label small fw-semibold">Batas Minimum</label>
-                            <input type="number" name="batas_minimum" value="{{ old('batas_minimum', 10) }}" min="0" class="form-control" required>
-                        </div>
-                        <div class="col-4">
-                            <label class="form-label small fw-semibold">Tgl Expired</label>
-                            <input type="date" name="tanggal_kedaluwarsa" value="{{ old('tanggal_kedaluwarsa') }}" class="form-control" required>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-success">Simpan Obat</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-<!-- MODAL EDIT OBAT -->
-<div class="modal fade" id="modalEdit" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow" style="border-radius: 16px;">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold">Edit Data Obat</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <form method="POST" id="formEdit" action="#">
-                @csrf
-                @method('PUT')
-                <input type="hidden" name="edit_id" id="edit_id">
-
-                <div class="modal-body">
-                    <div class="row g-2 mb-3">
-                        <div class="col-4">
-                            <label class="form-label small fw-semibold">Kode</label>
-                            <input type="text" name="kode" id="edit_kode" class="form-control" required>
-                        </div>
-                        <div class="col-8">
-                            <label class="form-label small fw-semibold">Nama Obat</label>
-                            <input type="text" name="nama" id="edit_nama" class="form-control" required>
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Deskripsi</label>
-                        <textarea name="deskripsi" id="edit_deskripsi" class="form-control" rows="2"></textarea>
-                    </div>
-
-                    <div class="row g-2 mb-3">
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold">Kategori</label>
-                            <select name="kategori" id="edit_kategori" class="form-select" required>
-                                @foreach ($kategoris as $kat)
-                                    <option value="{{ $kat }}">{{ $kat }}</option>
-                                @endforeach
-                                <option value="__lainnya__">Lainnya...</option>
-                            </select>
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold">Satuan</label>
-                            <select name="satuan" id="edit_satuan" class="form-select" required>
-                                @foreach (['Strip', 'Botol', 'Box', 'Unit', 'Tablet'] as $sat)
-                                    <option value="{{ $sat }}">{{ $sat }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="mb-3 d-none" id="wrapEditKategoriLainnya">
-                        <label class="form-label small fw-semibold">Nama Kategori Baru</label>
-                        <input type="text" name="kategori_lainnya" id="edit_kategori_lainnya"
-                               maxlength="80" class="form-control" placeholder="Contoh: Obat Herbal">
-                    </div>
-
-                    <div class="row g-2">
-                        <div class="col-4">
-                            <label class="form-label small fw-semibold">Harga Beli</label>
-                            <input type="number" name="harga_beli" id="edit_harga_beli" min="0" class="form-control" required>
-                        </div>
-                        <div class="col-4">
-                            <label class="form-label small fw-semibold">Harga Jual</label>
-                            <input type="number" name="harga_jual" id="edit_harga_jual" min="0" class="form-control" required>
-                        </div>
-                        <div class="col-4">
-                            <label class="form-label small fw-semibold">Batas Min.</label>
-                            <input type="number" name="batas_minimum" id="edit_batas_minimum" min="0" class="form-control" required>
-                        </div>
-                    </div>
-
-                    <small class="text-muted d-block mt-3">
-                        Stok dan tanggal kedaluwarsa dikelola lewat menu Tambah Stok.
-                    </small>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-success">Simpan Perubahan</button>
-                </div>
-            </form>
+<!-- Notifikasi keranjang -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="toastKeranjang" class="toast align-items-center border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body" id="toastPesan"></div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
         </div>
     </div>
 </div>
@@ -455,84 +285,12 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const csrf = @json(csrf_token());
     const searchInput = document.getElementById('searchProduk');
     const products = document.querySelectorAll('.produk-card');
     const categoryButtons = document.querySelectorAll('.category-btn');
     const jumlahProduk = document.getElementById('jumlahProduk');
     const produkKosong = document.getElementById('produkKosong');
-
-    const selectKategori = document.getElementById('selectKategori');
-    const wrapLainnya = document.getElementById('wrapKategoriLainnya');
-    const inputLainnya = document.getElementById('inputKategoriLainnya');
-
-    // ===== EDIT OBAT =====
-const modalEdit = new bootstrap.Modal(document.getElementById('modalEdit'));
-const formEdit = document.getElementById('formEdit');
-const urlUpdate = @json(route('mengelola.update', ['obat' => '__ID__']));
-const editKategori = document.getElementById('edit_kategori');
-const editWrapLainnya = document.getElementById('wrapEditKategoriLainnya');
-const editInputLainnya = document.getElementById('edit_kategori_lainnya');
-
-// Pilih opsi; kalau belum ada di dropdown, tambahkan dulu
-function pilihOpsi(select, value) {
-    if (![...select.options].some(o => o.value === value)) {
-        const opt = new Option(value, value);
-        const lainnya = [...select.options].find(o => o.value === '__lainnya__');
-        select.add(opt, lainnya || null);
-    }
-    select.value = value;
-}
-
-function toggleEditLainnya() {
-    const lainnya = editKategori.value === '__lainnya__';
-    editWrapLainnya.classList.toggle('d-none', !lainnya);
-    editInputLainnya.required = lainnya;
-}
-editKategori.addEventListener('change', toggleEditLainnya);
-
-function isiFormEdit(d) {
-    formEdit.action = urlUpdate.replace('__ID__', d.id);
-    document.getElementById('edit_id').value = d.id;
-    document.getElementById('edit_kode').value = d.kode ?? '';
-    document.getElementById('edit_nama').value = d.nama ?? '';
-    document.getElementById('edit_deskripsi').value = d.deskripsi ?? '';
-    document.getElementById('edit_harga_beli').value = d.hargaBeli ?? '';
-    document.getElementById('edit_harga_jual').value = d.hargaJual ?? '';
-    document.getElementById('edit_batas_minimum').value = d.batasMinimum ?? '';
-    pilihOpsi(document.getElementById('edit_satuan'), d.satuan);
-    pilihOpsi(editKategori, d.kategori);
-    editInputLainnya.value = d.kategoriLainnya ?? '';
-    toggleEditLainnya();
-}
-
-document.querySelectorAll('.edit-btn').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-        isiFormEdit(this.dataset);
-        modalEdit.show();
-    });
-});
-
-// Validasi gagal saat edit: buka lagi modal dengan isian terakhir
-@if ($errors->any() && old('edit_id'))
-    (function () {
-        const o = @json(old());
-        isiFormEdit({
-            id: o.edit_id, kode: o.kode, nama: o.nama, deskripsi: o.deskripsi,
-            kategori: o.kategori, kategoriLainnya: o.kategori_lainnya, satuan: o.satuan,
-            hargaBeli: o.harga_beli, hargaJual: o.harga_jual, batasMinimum: o.batas_minimum
-        });
-        modalEdit.show();
-    })();
-@endif
-    function toggleKategoriLainnya() {
-        const lainnya = selectKategori.value === '__lainnya__';
-        wrapLainnya.classList.toggle('d-none', !lainnya);
-        inputLainnya.required = lainnya;
-        if (lainnya) inputLainnya.focus();
-    }
-
-selectKategori.addEventListener('change', toggleKategoriLainnya);
-toggleKategoriLainnya(); // sesuaikan kondisi awal (misalnya saat old() terisi)
     let activeCategory = 'semua';
 
     function filterProduk() {
@@ -540,28 +298,19 @@ toggleKategoriLainnya(); // sesuaikan kondisi awal (misalnya saat old() terisi)
         let total = 0;
 
         products.forEach(function (product) {
-            const name = product.dataset.name.toLowerCase();
-            const category = product.dataset.category.toLowerCase();
+            const cocokNama = product.dataset.name.toLowerCase().includes(keyword);
+            const cocokKategori = activeCategory === 'semua' || product.dataset.category.toLowerCase() === activeCategory;
 
-            const cocokNama = name.includes(keyword);
-            const cocokKategori = activeCategory === 'semua' || category === activeCategory;
-
-            if (cocokNama && cocokKategori) {
-                product.classList.remove('d-none');
-                total++;
-            } else {
-                product.classList.add('d-none');
-            }
+            product.classList.toggle('d-none', !(cocokNama && cocokKategori));
+            if (cocokNama && cocokKategori) total++;
         });
 
         jumlahProduk.textContent = total + ' Produk';
         produkKosong.classList.toggle('d-none', total > 0);
     }
 
-    // Event input pencarian
     searchInput.addEventListener('input', filterProduk);
 
-    // Event klik tombol kategori
     categoryButtons.forEach(function (btn) {
         btn.addEventListener('click', function () {
             categoryButtons.forEach(b => b.classList.remove('active'));
@@ -571,7 +320,7 @@ toggleKategoriLainnya(); // sesuaikan kondisi awal (misalnya saat old() terisi)
         });
     });
 
-    // Event klik tombol Lihat Detail
+    // ===== Lihat Detail =====
     const modalDetail = new bootstrap.Modal(document.getElementById('modalDetail'));
     document.querySelectorAll('.detail-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -582,6 +331,42 @@ toggleKategoriLainnya(); // sesuaikan kondisi awal (misalnya saat old() terisi)
             document.getElementById('detailStok').textContent = this.dataset.stok;
             document.getElementById('detailExpired').textContent = this.dataset.expired;
             modalDetail.show();
+        });
+    });
+
+    // ===== Tambah ke keranjang =====
+    const toastEl = document.getElementById('toastKeranjang');
+    const toast = new bootstrap.Toast(toastEl, { delay: 2500 });
+
+    function tampilkanToast(pesan, sukses) {
+        document.getElementById('toastPesan').textContent = pesan;
+        toastEl.classList.toggle('text-bg-success', sukses);
+        toastEl.classList.toggle('text-bg-danger', !sukses);
+        toast.show();
+    }
+
+    document.querySelectorAll('.tambah-keranjang-btn').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+            btn.disabled = true;
+            try {
+                const res = await fetch(btn.dataset.url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                    body: JSON.stringify({ jumlah: 1 }),
+                });
+                const data = await res.json().catch(() => ({}));
+
+                if (!res.ok) {
+                    tampilkanToast(data.message || 'Gagal menambahkan ke keranjang.', false);
+                } else {
+                    document.getElementById('badgeKeranjang').textContent = data.jumlah_item;
+                    tampilkanToast(data.message, true);
+                }
+            } catch (e) {
+                tampilkanToast('Gagal menambahkan ke keranjang.', false);
+            } finally {
+                btn.disabled = false;
+            }
         });
     });
 });

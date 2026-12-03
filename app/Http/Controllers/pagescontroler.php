@@ -19,10 +19,10 @@ class pagescontroler extends Controller
 
     public function dasboard()
     {
-            $batasSegera = today()->addDays(BatchObat::AMBANG_SEGERA_HARI);
+        $batasSegera = today()->addDays(BatchObat::AMBANG_SEGERA_HARI);
 
     // Ambil semua batch yang masih ada sisa stok, termasuk yang sudah kedaluwarsa
-    $obats = Obat::with(['batches' => fn (HasMany $q) => $q->where('sisa_stok', '>', 0)->fefo()])
+        $obats = Obat::with(['batches' => fn (HasMany $q) => $q->where('sisa_stok', '>', 0)->fefo()])
         ->orderBy('nama')
         ->get()
         ->map(function (Obat $obat) use ($batasSegera) {
@@ -119,12 +119,15 @@ class pagescontroler extends Controller
     public function simpanObat(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'kode' => 'required|string|max:30|unique:obats,kode',
-            'nama' => 'required|string|max:255',
-            'kategori' => 'required|string|max:80',
-            'deskripsi' => 'nullable|string|max:500',   // tambahan
-            'satuan' => 'required|string|max:30',
-            // ...sisanya tetap
+        'kode'             => 'required|string|max:30|unique:obats,kode',
+        'nama'             => 'required|string|max:255',
+        'kategori'         => 'required|string|max:80',
+        'kategori_lainnya' => 'required_if:kategori,__lainnya__|nullable|string|max:80',
+        'deskripsi'        => 'nullable|string|max:500',
+        'satuan'           => 'required|string|max:30',
+        'harga_beli'       => 'required|numeric|min:0',
+        'harga_jual'       => 'required|numeric|min:0',
+        'batas_minimum'    => 'required|integer|min:0',
         ]);
 
         $validated['kategori'] = $this->tentukanKategori($validated);   // BARU
@@ -177,8 +180,8 @@ class pagescontroler extends Controller
             'sisa_stok'           => $validated['stok_awal'],
         ]);
     });
-
     return redirect()->route('mengelola')->with('success', 'Obat berhasil ditambahkan.');
+
 }
 
     public function updateObat(Request $request, Obat $obat): RedirectResponse
